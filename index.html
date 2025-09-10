@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basketball Analytics Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .teams-container {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .team-column {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .team-header {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        
+        .team1 .team-header {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .team2 .team-header {
+            background-color: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .player-row:last-child {
+            border-bottom: none;
+        }
+        
+        .player-name {
+            flex: 2;
+            font-weight: 500;
+        }
+        
+        .metric {
+            flex: 1;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .minutes-input {
+            width: 50px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 4px;
+            font-size: 14px;
+        }
+
+        .minutes-input:focus {
+            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 5px rgba(25, 118, 210, 0.3);
+        }
+        
+        .metric-header {
+            font-weight: bold;
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-bottom: 2px solid #ddd;
+            text-align: center;
+        }
+        
+        .summary-section {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+        
+        .summary-label {
+            font-weight: 500;
+        }
+        
+        .summary-value {
+            font-weight: bold;
+            color: #1976d2;
+        }
+        
+        .totals-row {
+            background-color: #e8f5e8;
+            border: 2px solid #4caf50;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .generate-button {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background-color: #1976d2;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .generate-button:hover {
+            background-color: #1565c0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+        }
+        
+        .generate-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .minutes-error {
+            color: #d32f2f;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Basketball Analytics Dashboard</h1>
+        
+        <div class="teams-container">
+            <div class="team-column team1">
+                <div class="team-header">Road Team (Spurs)</div>
+                <div class="player-row metric-header">
+                    <div class="player-name">Player</div>
+                    <div class="metric">Minutes</div>
+                </div>
+                <div id="team1-players"></div>
+                <div class="totals-row">
+                    <div class="player-row">
+                        <div class="player-name">TOTALS</div>
+                        <div class="metric" id="team1-minutes-total">0</div>
+                    </div>
+                </div>
+                
+                <!-- Hidden DARKO/EPM totals for backend calculations -->
+                <div style="display: none;">
+                    <span id="team1-darko-total">0.00</span>
+                    <span id="team1-epm-total">0.00</span>
+                </div>
+            </div>
+            
+            <div class="team-column team2">
+                <div class="team-header">Home Team (Knicks)</div>
+                <div class="player-row metric-header">
+                    <div class="player-name">Player</div>
+                    <div class="metric">Minutes</div>
+                </div>
+                <div id="team2-players"></div>
+                <div class="totals-row">
+                    <div class="player-row">
+                        <div class="player-name">TOTALS</div>
+                        <div class="metric" id="team2-minutes-total">0</div>
+                    </div>
+                </div>
+                
+                <!-- Hidden DARKO/EPM totals for backend calculations -->
+                <div style="display: none;">
+                    <span id="team2-darko-total">0.00</span>
+                    <span id="team2-epm-total">0.00</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="summary-section">
+            <h2 style="text-align: center; margin-bottom: 20px;">Game Summary</h2>
+            <div style="text-align: center;">
+                <button class="generate-button" id="generate-spread-btn" onclick="generateSpread()" disabled>
+                    Generate Spread
+                </button>
+                <div id="minutes-error" class="minutes-error" style="display: none;"></div>
+                <div class="summary-item" style="justify-content: center; font-size: 18px; padding: 15px; display: none;" id="spread-display">
+                    <span class="summary-label">Home Spread:</span>
+                    <span class="summary-value" id="home-spread"></span>
+                </div>
+            </div>
+            
+            <!-- Hidden elements for backend calculations -->
+            <div style="display: none;">
+                <span id="sportsbook-total">223.5</span>
+                <span id="possessions">96.78</span>
+                <span id="avg-total-points">228.8</span>
+                <span id="avg-possessions">99.07</span>
+                <span id="home-court">2.63</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Player data with default minutes
+        const team1Players = [
+            {name: "Victor Wembanyama", minutes: 35, darko: 6.00, epm: 4.71},
+            {name: "Chris Paul", minutes: 30, darko: 0.90, epm: 1.70},
+            {name: "Julian Champagnie", minutes: 25, darko: 0.20, epm: 0.69},
+            {name: "Jeremy Sochan", minutes: 28, darko: -1.00, epm: 0.03},
+            {name: "Tre Jones", minutes: 20, darko: 0.20, epm: -0.58},
+            {name: "Harrison Barnes", minutes: 22, darko: 0.40, epm: -0.65},
+            {name: "Keldon Johnson", minutes: 18, darko: -0.50, epm: -0.74},
+            {name: "Stephon Castle", minutes: 15, darko: -1.30, epm: -0.95},
+            {name: "Blake Wesley", minutes: 8, darko: -2.20, epm: -1.19},
+            {name: "Zach Collins", minutes: 12, darko: 0.10, epm: -1.44},
+            {name: "Devin Vassell", minutes: 24, darko: 1.90, epm: -1.50},
+            {name: "Malaki Branham", minutes: 10, darko: -1.20, epm: -1.67}
+        ];
+
+        const team2Players = [
+            {name: "Jalen Brunson", minutes: 36, darko: 3.70, epm: 4.65},
+            {name: "Karl-Anthony Towns", minutes: 32, darko: 2.90, epm: 3.38},
+            {name: "OG Anunoby", minutes: 30, darko: 3.20, epm: 2.96},
+            {name: "Josh Hart", minutes: 28, darko: 1.10, epm: 0.78},
+            {name: "Mikal Bridges", minutes: 26, darko: 1.80, epm: 0.69},
+            {name: "Cameron Payne", minutes: 18, darko: -0.90, epm: 0.31},
+            {name: "Tyler Kolek", minutes: 8, darko: -2.70, epm: 0.10},
+            {name: "Miles McBride", minutes: 15, darko: 0.00, epm: -0.33},
+            {name: "Precious Achiuwa", minutes: 12, darko: -0.60, epm: -0.66},
+            {name: "Jericho Sims", minutes: 10, darko: -1.90, epm: -1.41},
+            {name: "Pacome Dadiet", minutes: 5, darko: -3.90, epm: -1.71},
+            {name: "Matt Ryan", minutes: 5, darko: -2.70, epm: -1.99}
+        ];
+
+        function calculateTotals(teamId) {
+            const container = document.getElementById(`team${teamId}-players`);
+            const rows = container.querySelectorAll('.player-row');
+            
+            let totalMinutes = 0;
+            let weightedDarko = 0;
+            let weightedEpm = 0;
+            
+            rows.forEach(row => {
+                const minutesInput = row.querySelector('.minutes-input');
+                const minutes = parseFloat(minutesInput.value) || 0;
+                const darko = parseFloat(minutesInput.dataset.darko) || 0;
+                const epm = parseFloat(minutesInput.dataset.epm) || 0;
+                
+                totalMinutes += minutes;
+                weightedDarko += (darko * minutes);
+                weightedEpm += (epm * minutes);
+            });
+            
+            // Calculate per-minute averages
+            const avgDarko = totalMinutes > 0 ? weightedDarko / totalMinutes : 0;
+            const avgEpm = totalMinutes > 0 ? weightedEpm / totalMinutes : 0;
+            
+            document.getElementById(`team${teamId}-minutes-total`).textContent = totalMinutes.toFixed(0);
+            document.getElementById(`team${teamId}-darko-total`).textContent = avgDarko.toFixed(2);
+            document.getElementById(`team${teamId}-epm-total`).textContent = avgEpm.toFixed(2);
+            
+            // Check if spread generation should be enabled
+            checkMinutesValidation();
+        }
+
+        function calculateGameMetrics() {
+            // Get team totals
+            const team1Darko = parseFloat(document.getElementById('team1-darko-total').textContent) || 0;
+            const team1Epm = parseFloat(document.getElementById('team1-epm-total').textContent) || 0;
+            const team2Darko = parseFloat(document.getElementById('team2-darko-total').textContent) || 0;
+            const team2Epm = parseFloat(document.getElementById('team2-epm-total').textContent) || 0;
+            
+            // Base values
+            const sportsbookTotal = 223.5;
+            const basePossessions = 96.78;
+            const homeCourt = 2.63;
+            
+            // Calculate team strengths (using EPM as primary metric)
+            const team1Strength = team1Epm;
+            const team2Strength = team2Epm;
+            
+            // Calculate point differential per 100 possessions
+            const pointDiff = team2Strength - team1Strength; // Team 2 is home team
+            
+            // Calculate possessions adjustment based on pace (DARKO affects pace)
+            const paceAdjustment = (team1Darko + team2Darko) * 0.5; // Average team pace impact
+            const adjustedPossessions = basePossessions + paceAdjustment;
+            
+            // Calculate projected scores
+            const basePointsPerPossession = sportsbookTotal / (2 * basePossessions);
+            const team1ProjectedScore = (basePointsPerPossession * adjustedPossessions) + (pointDiff * adjustedPossessions / 100) / 2;
+            const team2ProjectedScore = (basePointsPerPossession * adjustedPossessions) - (pointDiff * adjustedPossessions / 100) / 2 + homeCourt;
+            
+            const projectedTotal = team1ProjectedScore + team2ProjectedScore;
+            const homeSpread = team1ProjectedScore - team2ProjectedScore; // Negative means home team favored
+            
+            // Calculate average metrics for reference
+            const avgPossessions = 99.07;
+            const avgTotalPoints = (projectedTotal + sportsbookTotal) / 2;
+            
+            // Update hidden values for calculations
+            document.getElementById('possessions').textContent = adjustedPossessions.toFixed(2);
+            document.getElementById('avg-total-points').textContent = avgTotalPoints.toFixed(1);
+            document.getElementById('avg-possessions').textContent = avgPossessions.toFixed(2);
+            document.getElementById('sportsbook-total').textContent = sportsbookTotal.toFixed(1);
+            document.getElementById('home-court').textContent = homeCourt.toFixed(2);
+            
+            // Store calculated spread but don't display it yet
+            window.calculatedSpread = homeSpread;
+        }
+        
+        function checkMinutesValidation() {
+            const team1Minutes = parseInt(document.getElementById('team1-minutes-total').textContent) || 0;
+            const team2Minutes = parseInt(document.getElementById('team2-minutes-total').textContent) || 0;
+            
+            const generateBtn = document.getElementById('generate-spread-btn');
+            const errorDiv = document.getElementById('minutes-error');
+            
+            if (team1Minutes === 240 && team2Minutes === 240) {
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Spread';
+                errorDiv.style.display = 'none';
+            } else {
+                generateBtn.disabled = true;
+                generateBtn.textContent = `Generate Spread (Road: ${team1Minutes}/240, Home: ${team2Minutes}/240)`;
+                
+                if (team1Minutes > 0 || team2Minutes > 0) {
+                    let errorMsg = 'Each team must have exactly 240 minutes. ';
+                    if (team1Minutes !== 240) errorMsg += `Road team: ${team1Minutes}/240. `;
+                    if (team2Minutes !== 240) errorMsg += `Home team: ${team2Minutes}/240. `;
+                    errorDiv.textContent = errorMsg;
+                    errorDiv.style.display = 'block';
+                } else {
+                    errorDiv.style.display = 'none';
+                }
+            }
+        }
+        
+        function generateSpread() {
+            const team1Minutes = parseInt(document.getElementById('team1-minutes-total').textContent) || 0;
+            const team2Minutes = parseInt(document.getElementById('team2-minutes-total').textContent) || 0;
+            
+            if (team1Minutes === 240 && team2Minutes === 240) {
+                // Display the calculated spread
+                document.getElementById('home-spread').textContent = window.calculatedSpread.toFixed(2);
+                document.getElementById('spread-display').style.display = 'block';
+            }
+        }
+
+        function populateTeam(players, containerId, teamId) {
+            const container = document.getElementById(containerId);
+            
+            players.forEach((player, index) => {
+                const row = document.createElement('div');
+                row.className = 'player-row';
+                row.innerHTML = `
+                    <div class="player-name">${player.name}</div>
+                    <div class="metric">
+                        <input type="number" 
+                               class="minutes-input" 
+                               value="${player.minutes}" 
+                               min="0" 
+                               max="48"
+                               data-darko="${player.darko}"
+                               data-epm="${player.epm}"
+                               onchange="calculateTotals(${teamId})">
+                    </div>
+                    <div style="display: none;" class="hidden-darko">${player.darko.toFixed(2)}</div>
+                    <div style="display: none;" class="hidden-epm">${player.epm.toFixed(2)}</div>
+                `;
+                container.appendChild(row);
+            });
+            
+            calculateTotals(teamId);
+        }
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            populateTeam(team1Players, 'team1-players', 1);
+            populateTeam(team2Players, 'team2-players', 2);
+            
+            // Calculate initial metrics and check validation
+            setTimeout(() => {
+                calculateGameMetrics();
+                checkMinutesValidation();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
